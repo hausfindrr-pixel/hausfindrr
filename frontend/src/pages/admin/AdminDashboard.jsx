@@ -602,7 +602,6 @@ function DashboardSection() {
 // ─── Pending Landlords ────────────────────────────────────────────────────────
 function PendingLandlordsSection({ onCountChange }) {
   const [landlords, setLandlords] = useState([]);
-  const [noIdLandlords, setNoIdLandlords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [lightbox, setLightbox] = useState(null);
@@ -614,7 +613,6 @@ function PendingLandlordsSection({ onCountChange }) {
     api.get('/admin/landlords/pending')
       .then(({ data }) => {
         setLandlords(data.landlords ?? []);
-        setNoIdLandlords(data.noIdLandlords ?? []);
         onCountChange?.(data.landlords?.length ?? 0);
       })
       .catch(() => { setError(true); onCountChange?.(0); })
@@ -656,7 +654,7 @@ function PendingLandlordsSection({ onCountChange }) {
               <p className="text-gray-400 text-xs mt-1">Check the network tab or server logs for details.</p>
             </div>
           )
-          : landlords.length === 0 && noIdLandlords.length === 0
+          : landlords.length === 0
             ? <Empty text="All landlords verified — inbox clear!" />
             : (
             <div className="space-y-4">
@@ -681,21 +679,29 @@ function PendingLandlordsSection({ onCountChange }) {
                         </p>
                       </div>
                     </div>
-                    <div className="flex gap-2 flex-shrink-0">
-                      <button
-                        onClick={() => act(l.id, 'approve')}
-                        disabled={acting === l.id}
-                        className="bg-green-500 text-white text-sm px-4 py-2 rounded-xl hover:bg-green-600 transition-colors font-medium disabled:opacity-50"
-                      >
-                        {acting === l.id ? '…' : 'Approve'}
-                      </button>
-                      <button
-                        onClick={() => setRejectTarget(l.id)}
-                        disabled={acting === l.id}
-                        className="bg-red-100 text-red-600 text-sm px-4 py-2 rounded-xl hover:bg-red-200 transition-colors font-medium"
-                      >
-                        Reject
-                      </button>
+                    <div className="flex gap-2 flex-shrink-0 items-center">
+                      {l.landlordIdDocuments?.length > 0 ? (
+                        <>
+                          <button
+                            onClick={() => act(l.id, 'approve')}
+                            disabled={acting === l.id}
+                            className="bg-green-500 text-white text-sm px-4 py-2 rounded-xl hover:bg-green-600 transition-colors font-medium disabled:opacity-50"
+                          >
+                            {acting === l.id ? '…' : 'Approve'}
+                          </button>
+                          <button
+                            onClick={() => setRejectTarget(l.id)}
+                            disabled={acting === l.id}
+                            className="bg-red-100 text-red-600 text-sm px-4 py-2 rounded-xl hover:bg-red-200 transition-colors font-medium"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs bg-amber-100 text-amber-700 font-medium px-3 py-2 rounded-xl">
+                          No ID uploaded yet
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -728,35 +734,6 @@ function PendingLandlordsSection({ onCountChange }) {
           )
       }
 
-      {/* Registered but no ID uploaded yet — informational only, not counted in badge */}
-      {!loading && !error && noIdLandlords.length > 0 && (
-        <div className="mt-6">
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
-            Registered — no ID uploaded yet ({noIdLandlords.length})
-          </p>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50">
-            {noIdLandlords.map(l => (
-              <div key={l.id} className="flex items-center gap-3 px-5 py-3.5">
-                {(() => { const [bg, text] = avatarColor(l.name); return (
-                  <div className={`w-9 h-9 ${bg} rounded-xl flex items-center justify-center flex-shrink-0`}>
-                    <span className={`${text} font-bold text-sm`}>{l.name?.[0]?.toUpperCase()}</span>
-                  </div>
-                ); })()}
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-gray-900 text-sm truncate">{l.name}</p>
-                  <p className="text-gray-400 text-xs truncate">{l.email}</p>
-                </div>
-                <div className="flex-shrink-0 text-right">
-                  <span className="text-xs bg-gray-100 text-gray-500 px-2.5 py-1 rounded-full">No ID</span>
-                  <p className="text-[11px] text-gray-400 mt-0.5">
-                    {new Date(l.createdAt).toLocaleDateString('en-PG', { day: 'numeric', month: 'short' })}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
