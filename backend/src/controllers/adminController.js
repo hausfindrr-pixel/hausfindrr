@@ -26,18 +26,29 @@ async function attachStats(properties) {
   }));
 }
 
-async function getPendingLandlords(req, res, next) {
-  try {
-    const landlords = await prisma.user.findMany({
-      where: {
-        role: 'landlord',
-        status: 'pending_verification',
-        landlordIdDocuments: { some: {} },
-      },
+// Shared pending-landlord query used by both the badge count and the list.
+// actionable = status pending_verification AND at least one ID doc uploaded (admin can approve/reject).
+// noId = status pending_verification AND no ID doc yet (registered but incomplete).
+async function pendingLandlordsQuery() {
+  const [actionable, noId] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: 'landlord', status: 'pending_verification', landlordIdDocuments: { some: {} } },
       include: { landlordIdDocuments: true },
       orderBy: { createdAt: 'asc' },
-    });
-    res.json({ landlords });
+    }),
+    prisma.user.findMany({
+      where: { role: 'landlord', status: 'pending_verification', landlordIdDocuments: { none: {} } },
+      select: { id: true, name: true, email: true, phone: true, accountCode: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+  return { actionable, noId };
+}
+
+async function getPendingLandlords(req, res, next) {
+  try {
+    const { actionable, noId } = await pendingLandlordsQuery();
+    res.json({ landlords: actionable, noIdLandlords: noId });
   } catch (err) { next(err); }
 }
 
@@ -267,7 +278,7 @@ async function getAnalytics(req, res, next) {
       prisma.user.count({ where: { role: 'landlord', status: 'active' } }),
       prisma.user.count({ where: { role: 'tenant' } }),
       prisma.property.count({ where: { status: 'active' } }),
-      prisma.user.count({ where: { role: 'landlord', status: 'pending_verification' } }),
+      prisma.user.count({ where: { role: 'landlord', status: 'pending_verification', landlordIdDocuments: { some: {} } } }),
       prisma.property.count({ where: { status: 'pending' } }),
     ]);
 
