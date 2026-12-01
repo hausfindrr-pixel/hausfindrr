@@ -57,7 +57,7 @@ export default function LandlordRegister() {
         campaign,
       });
       saveAuth(data.token, data.user);
-      navigate('/landlord/new-listing');
+      navigate('/landlord/dashboard');
     } catch (err) {
       if (!err.response) {
         toast.error('Cannot reach the server. Please try again shortly.');
