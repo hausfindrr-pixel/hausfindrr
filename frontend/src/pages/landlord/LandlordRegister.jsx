@@ -175,7 +175,7 @@ export default function LandlordRegister() {
               type="submit"
               disabled={loading}
             >
-              {loading ? 'Creating account…' : 'Create Account & Add Listing →'}
+              {loading ? 'Creating account…' : 'Create Landlord Account →'}
             </button>
           </form>
 

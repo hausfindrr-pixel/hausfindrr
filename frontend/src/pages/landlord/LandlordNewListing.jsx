@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Navbar from '../../components/shared/Navbar';
 import { useAuth } from '../../context/AuthContext';
@@ -273,6 +273,11 @@ export default function LandlordNewListing() {
   const fewPhotos = photos.length > 0 && photos.length < 5;
   const portraitCover = photos[0]?.height > photos[0]?.width;
   const hasNarrow = photos.some(p => p.width > 0 && p.width < 800);
+
+  // Brand-new landlords who haven't uploaded their ID must complete their Account first
+  if (user?.profileComplete === false) {
+    return <Navigate to="/landlord/dashboard" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
